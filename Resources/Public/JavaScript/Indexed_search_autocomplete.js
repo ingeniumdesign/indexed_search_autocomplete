@@ -188,21 +188,24 @@ class IndexSearchAutoComplete {
     }
 
     onKeyDown(event) {
-        if (!['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(event.key)) {
-            return;
-        }
-        const state = this.stateFor(event);
-        if (!state || state.composing || event.isComposing || event.keyCode === 229) {
+        if (!['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(event.key) || event.isComposing || event.keyCode === 229) {
             return;
         }
         if (event.key === 'Escape') {
-            if (this.active.has(state)) {
-                event.preventDefault();
-                this.close(state);
+            for (const state of this.active) {
+                if (!state.composing && this.contains(state, event.target)) {
+                    event.preventDefault();
+                    if (event.target !== state.input) {
+                        state.input.focus({ preventScroll: true });
+                    }
+                    this.close(state);
+                    break;
+                }
             }
             return;
         }
-        if (!this.current(state)) {
+        const state = this.stateFor(event);
+        if (!state || !this.current(state)) {
             return;
         }
 
