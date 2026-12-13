@@ -14,7 +14,7 @@ Extends the TYPO3 Core Extension Indexed_Search searchform with an autocomplete 
 ## Features
 
 * **Two suggestion modes** – `word` (individual indexed words) or `link` (ranked page results)
-* **Accessible** – full WAI-ARIA combobox (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, `role="listbox"`/`option`); screen readers announce the suggestion list and the active item, with complete keyboard navigation (↑/↓ + Enter)
+* **Accessible** – full WAI-ARIA combobox (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, `role="listbox"`/`option`); screen readers announce the suggestion list and the active item, with keyboard navigation (↑/↓, Enter and Escape)
 * **Loading indicator** – lightweight CSS spinner while a request is running (no image asset)
 * **Multiple search fields** on one page work independently
 * **Robust** – debounced requests; superseded requests are aborted, so no stale or out-of-order results
@@ -107,9 +107,9 @@ routeEnhancers:
 
 * **data-mode="word"** => the following values are possible: `word` or `link`. Depending on which option you choose, the plugin will suggest either words or links as you type. You can edit both template files at indexed_search_autocomplete/Resources/Private/Partials/ (Fluid)
 * **Note:** _Autocomplete completes **single words** only. Typing a partial phrase such as `typo3 autocom` will not complete the second word — suggestions are matched against individual words stored in the `index_words` table._
-* **data-maxresults="10"** => The maximum number of entries per suggestion (Fluid)
-* **data-minlength="2"** => How many characters must be in the input field for the plugin to make it's first suggestion (Fluid)
-* **data-searchonclick="false"** => If a suggestion is selected, should this submit the form (so basically the search starts after selecting a word). Possible values are "false" or "true". 
+* **data-maxresults="10"** => Maximum suggestions. Missing or invalid values use 10.
+* **data-minlength="2"** => Minimum input length. Missing or invalid values use 3.
+* **data-searchonclick="false"** => Set to "true" to submit the form once when a word suggestion is selected. Browsers with `requestSubmit()` run their usual form validation and submit listeners.
 
 # Contact &amp; Communication
 
