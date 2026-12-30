@@ -27,14 +27,7 @@ class IndexSearchAutoComplete {
         document.addEventListener('click', (event) => {
             if (!event.target.closest('.search-autocomplete-results')) {
                 document.querySelectorAll('.search-autocomplete-results').forEach((box) => {
-                    box.innerHTML = '';
-                    box.style.display = 'none';
-                    box.classList.remove('results');
-                    box.classList.add('no-results');
-                    const st = this.state.get(box);
-                    if (st) {
-                        this.collapse(st);
-                    }
+                    this.close(box, this.getState(box));
                 });
             }
         });
@@ -71,6 +64,22 @@ class IndexSearchAutoComplete {
         }
     }
 
+    close(results, state) {
+        clearTimeout(state.debounceTimeout);
+        if (state.controller) {
+            state.controller.abort();
+            state.controller = null;
+        }
+        state.lastQuery = '';
+        results.classList.remove('autocomplete_searching');
+        results.innerHTML = '';
+        results.style.display = 'none';
+        results.classList.remove('results');
+        results.classList.add('no-results');
+        this.collapse(state);
+        state.renderedQuery = '';
+    }
+
     /**
      * Autocomplete a query
      *
@@ -101,12 +110,19 @@ class IndexSearchAutoComplete {
 
         // Optionen aus data-Attributen lesen
         const mode = results.dataset.mode || 'word';
-        const soc = results.dataset.searchonclick === 'true'; // search on click
 
         const keyCode = e.keyCode || e.which || 0;
 
+        if (e.key === 'Escape' || keyCode === 27) {
+            this.close(results, state);
+            return;
+        }
+
         // Navigation durch die Vorschläge (Pfeil hoch/runter, Enter)
         if (keyCode === 38 || keyCode === 40 || keyCode === 10 || keyCode === 13) {
+            if (state.renderedQuery !== input.value.trim()) {
+                return;
+            }
             const highlighted = results.querySelector('li.highlighted');
 
             // Pfeil hoch
@@ -162,13 +178,6 @@ class IndexSearchAutoComplete {
                     if (mode === 'word') {
                         // Klick simulieren
                         current.click();
-
-                        if (soc) {
-                            const form = input.closest('form');
-                            if (form) {
-                                form.submit();
-                            }
-                        }
                     } else {
                         const link = current.querySelector('a.navigate-on-enter');
                         if (link) {
@@ -199,18 +208,7 @@ class IndexSearchAutoComplete {
 
         // Mindestlänge nicht erreicht: zurücksetzen, geplante Anfrage abbrechen, laufende Anfrage canceln
         if (val.length < minlen) {
-            clearTimeout(state.debounceTimeout);
-            if (state.controller) {
-                state.controller.abort();
-                state.controller = null;
-            }
-            state.lastQuery = '';
-            results.classList.remove('autocomplete_searching');
-            results.innerHTML = '';
-            results.style.display = 'none';
-            results.classList.remove('results');
-            results.classList.add('no-results');
-            this.collapse(state);
+            this.close(results, state);
             return;
         }
 
@@ -220,6 +218,16 @@ class IndexSearchAutoComplete {
         }
 
         state.lastQuery = val;
+        const previous = results.querySelector('li.highlighted');
+        if (previous) {
+            previous.classList.remove('highlighted');
+            previous.removeAttribute('aria-selected');
+        }
+        input.removeAttribute('aria-activedescendant');
+        if (state.controller) {
+            state.controller.abort();
+            state.controller = null;
+        }
 
         // Vorhandene Treffer bleiben sichtbar, bis die neuen Ergebnisse
         // (oder keine Treffer) eintreffen => kein Flackern beim eintippen.
@@ -268,6 +276,10 @@ class IndexSearchAutoComplete {
                     return response.text();
                 })
                 .then((data) => {
+                    if (state.controller !== controller) {
+                        return;
+                    }
+                    state.renderedQuery = val;
                     state.controller = null;
 
                     results.classList.remove('autocomplete_searching');
@@ -291,9 +303,7 @@ class IndexSearchAutoComplete {
                         li.addEventListener('click', () => {
                             if (mode === 'word') {
                                 input.value = li.textContent.trim();
-                                results.innerHTML = '';
-                                results.style.display = 'none';
-                                this.collapse(state);
+                                this.close(results, state);
 
                                 if (soc) {
                                     const form = input.closest('form');
@@ -329,7 +339,7 @@ class IndexSearchAutoComplete {
                 })
                 .catch((error) => {
                     // Abgebrochene (überholte) Anfrage ignorieren – kein Fehler
-                    if (error.name === 'AbortError') {
+                    if (state.controller !== controller || error.name === 'AbortError') {
                         return;
                     }
                     state.controller = null;
